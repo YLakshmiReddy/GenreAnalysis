@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CineScope — Multi-OTT Genre Analysis</title>
+  <meta name="description" content="Live genre analysis and smart recommendations across Netflix, Amazon Prime, JioHotstar, SonyLIV, Zee5, Apple TV+, and more Indian OTT platforms." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="particles" id="particles"></div>
+
+  <!-- ── Navbar ───────────────────────────────────────────────────────────── -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-brand">
+      <span class="brand-icon">🎬</span>
+      <span class="brand-text">CineScope</span>
+    </div>
+    <div class="nav-links">
+      <a class="nav-link active" onclick="showSection('overview',this)">Overview</a>
+      <a class="nav-link" onclick="showSection('compare',this)">Platform Wars</a>
+      <a class="nav-link" onclick="showSection('genres',this)">Genres</a>
+      <a class="nav-link" onclick="showSection('trends',this)">Trends</a>
+      <a class="nav-link" onclick="showSection('recommend',this)">Recommend</a>
+    </div>
+    <div class="nav-right">
+      <div class="data-badge" id="dataBadge">
+        <span class="dot"></span> <span id="dataSource">Live Data</span>
+      </div>
+      <div class="last-fetch" id="lastFetch"></div>
+    </div>
+  </nav>
+
+  <!-- ── Hero ─────────────────────────────────────────────────────────────── -->
+  <header class="hero">
+    <div class="hero-content">
+      <div class="hero-tag">Netflix · Amazon · JioHotstar · SonyLIV · Zee5 · Apple TV+ & More</div>
+      <h1 class="hero-title">Every Major OTT.<br>One <span class="gradient-text">Dashboard.</span></h1>
+      <p class="hero-subtitle">Live genre analysis, platform comparison, and AI-powered recommendations — powered by TMDB data updated daily.</p>
+      <div class="hero-actions">
+        <button class="btn-primary" onclick="showSection('compare',document.querySelectorAll('.nav-link')[1])">Platform Wars →</button>
+        <button class="btn-ghost"   onclick="showSection('recommend',document.querySelectorAll('.nav-link')[4])">Get Recommendations</button>
+      </div>
+    </div>
+    <div class="hero-stats" id="heroStats">
+      <div class="stat-card" data-delay="0">  <div class="stat-value" id="stat-total">—</div>    <div class="stat-label">Total Titles</div></div>
+      <div class="stat-card" data-delay="100"><div class="stat-value" id="stat-movies">—</div>   <div class="stat-label">Movies</div></div>
+      <div class="stat-card" data-delay="200"><div class="stat-value" id="stat-shows">—</div>    <div class="stat-label">TV Shows</div></div>
+      <div class="stat-card" data-delay="300"><div class="stat-value" id="stat-platforms">—</div><div class="stat-label">OTT Platforms</div></div>
+      <div class="stat-card" data-delay="400"><div class="stat-value" id="stat-genres">—</div>   <div class="stat-label">Genres</div></div>
+    </div>
+
+    <!-- Platform logo strip -->
+    <div class="platform-strip" id="platformStrip"></div>
+  </header>
+
+  <!-- ── Global Platform Filter ──────────────────────────────────────────── -->
+  <div class="platform-filter-bar" id="platformFilterBar">
+    <span class="pf-label">Filter Platform:</span>
+    <div class="platform-pills" id="platformPills"></div>
+  </div>
+
+  <!-- ── Main Content ─────────────────────────────────────────────────────── -->
+  <main class="main-content">
+
+    <!-- ═══════════════════ OVERVIEW ════════════════════════════════════════ -->
+    <section class="section active" id="section-overview">
+      <div class="section-header">
+        <h2 class="section-title">📊 Platform Overview</h2>
+        <p class="section-desc">Library size, top genres, ratings and languages across all OTTs.</p>
+      </div>
+
+      <!-- Platform Cards Row -->
+      <div class="platform-cards-row" id="platformCards"></div>
+
+      <div class="grid-3 mt-lg">
+        <div class="chart-card span-2">
+          <div class="chart-card-header">
+            <h3>Top Genres</h3>
+            <div class="filter-pills">
+              <button class="pill active" onclick="loadTopGenres('All',this)">All</button>
+              <button class="pill" onclick="loadTopGenres('Movie',this)">Movies</button>
+              <button class="pill" onclick="loadTopGenres('TV Show',this)">TV Shows</button>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="genreBarChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header"><h3>Rating Breakdown</h3></div>
+          <div class="chart-wrap"><canvas id="ratingDonutChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-card-header"><h3>Content Language Distribution</h3></div>
+          <div class="chart-wrap"><canvas id="languageChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header"><h3>Titles by Release Year</h3></div>
+          <div class="chart-wrap"><canvas id="releaseYearChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Rating Guide injected here by JS -->
+    </section>
+
+    <!-- ═══════════════════ PLATFORM WARS ═══════════════════════════════════ -->
+    <section class="section" id="section-compare">
+      <div class="section-header">
+        <h2 class="section-title">⚔️ Platform Wars</h2>
+        <p class="section-desc">Compare how each OTT platform specialises across genres.</p>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <h3>Genre Distribution Per Platform</h3>
+          <div class="filter-pills">
+            <button class="pill active" onclick="setPlatformCompareMode('pct',this)">% Share</button>
+            <button class="pill" onclick="setPlatformCompareMode('count',this)">Count</button>
+          </div>
+        </div>
+        <div class="chart-wrap tall"><canvas id="platformCompareChart"></canvas></div>
+      </div>
+
+      <div class="grid-2 mt-lg">
+        <div class="chart-card">
+          <div class="chart-card-header"><h3>Platform Library Size</h3></div>
+          <div class="chart-wrap"><canvas id="platformSizeChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header"><h3>Movie vs TV Show Mix per Platform</h3></div>
+          <div class="chart-wrap"><canvas id="platformTypeMixChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Top Rated per platform -->
+      <div class="chart-card mt-lg">
+        <div class="chart-card-header">
+          <h3>Top Rated Titles</h3>
+          <div class="filter-pills" id="topRatedPlatformPills"></div>
+        </div>
+        <div id="topRatedGrid" class="top-rated-grid"></div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════ GENRES ═══════════════════════════════════════════ -->
+    <section class="section" id="section-genres">
+      <div class="section-header">
+        <h2 class="section-title">🎭 Genre Explorer</h2>
+        <p class="section-desc">Click any genre to see how it's spread across platforms.</p>
+      </div>
+      <div class="genre-grid" id="genreGrid"></div>
+      <div class="genre-detail-panel" id="genreDetailPanel" style="display:none">
+        <div class="genre-detail-header">
+          <h3 id="genreDetailTitle"></h3>
+          <div class="genre-mini-stats" id="genreMiniStats"></div>
+        </div>
+        <div class="grid-2">
+          <div class="chart-card">
+            <div class="chart-card-header"><h3>Added Over Time</h3></div>
+            <div class="chart-wrap"><canvas id="genreTrendChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card-header"><h3>By Platform</h3></div>
+            <div class="chart-wrap"><canvas id="genrePlatformChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════ TRENDS ═══════════════════════════════════════════ -->
+    <section class="section" id="section-trends">
+      <div class="section-header">
+        <h2 class="section-title">📈 Content Trends</h2>
+        <p class="section-desc">How OTT content has evolved by year.</p>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <h3>Titles Added Per Year</h3>
+          <div class="filter-pills">
+            <button class="pill active" onclick="setTrendView('both',this)">Both</button>
+            <button class="pill" onclick="setTrendView('movie',this)">Movies</button>
+            <button class="pill" onclick="setTrendView('tv',this)">TV Shows</button>
+          </div>
+        </div>
+        <div class="chart-wrap tall"><canvas id="trendAreaChart"></canvas></div>
+      </div>
+      <div class="chart-card mt-lg">
+        <div class="chart-card-header">
+          <h3>Release Trends by OTT Platform</h3>
+          <p style="font-size: 0.8rem; color: var(--text-muted);">Comparing content releases from 2010 to present</p>
+        </div>
+        <div class="chart-wrap tall"><canvas id="platformTrendChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════ RECOMMENDATIONS ════════════════════════════════ -->
+    <section class="section" id="section-recommend">
+      <div class="section-header">
+        <h2 class="section-title">🤖 Smart Recommendations</h2>
+        <p class="section-desc">Search a title you love or filter by platform, genre, and type.</p>
+      </div>
+
+      <div class="rec-controls">
+        <div class="search-wrap">
+          <input id="titleSearch" type="text" placeholder="🔍 Search a title you love…" autocomplete="off" />
+          <div class="autocomplete-box" id="autocompleteBox"></div>
+        </div>
+        <div class="filter-row">
+          <div class="filter-group">
+            <label>Platform</label>
+            <select id="recPlatform"><option value="All">All Platforms</option></select>
+          </div>
+          <div class="filter-group">
+            <label>Genre</label>
+            <select id="recGenre"><option value="">All Genres</option></select>
+          </div>
+          <div class="filter-group">
+            <label>Type</label>
+            <select id="recType">
+              <option value="All">All</option>
+              <option value="Movie">Movie</option>
+              <option value="TV Show">TV Show</option>
+            </select>
+          </div>
+          <button class="btn-primary" onclick="loadRecommendations()">Find Now →</button>
+        </div>
+      </div>
+
+      <div id="recLoading" class="loading-state" style="display:none">
+        <div class="spinner"></div><p>Searching across all platforms…</p>
+      </div>
+      <div id="recGrid" class="rec-grid"></div>
+    </section>
+  </main>
+
+  <!-- ── Movie Modal ───────────────────────────────────────────────────────── -->
+  <div class="modal-overlay" id="movieModal" onclick="closeModal(event)">
+    <div class="modal-box">
+      <button class="modal-close" onclick="document.getElementById('movieModal').classList.remove('open')">✕</button>
+      <div class="modal-type-badge" id="modalType"></div>
+      <div class="modal-platform-badge" id="modalPlatform"></div>
+      <h2 class="modal-title" id="modalTitle"></h2>
+      <div class="modal-meta" id="modalMeta"></div>
+      <div class="modal-genres" id="modalGenres"></div>
+      <p class="modal-desc" id="modalDesc"></p>
+      <button class="btn-primary mt-lg" onclick="findSimilarFromModal()">Find Similar →</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
